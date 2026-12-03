@@ -1,0 +1,15 @@
+# 建置產物（只在本機保留最新版與上一個穩定版）
+builds/
+dist/
+build/
+
+# 暫存檔
+tmp/
+*.tmp
+*.bak
+*~
+.DS_Store
+
+# 測試產物
+test-output/
+coverage/
