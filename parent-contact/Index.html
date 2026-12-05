@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #fff; --ink: #1f2933; --muted: #6b7785; --line: #e2e6ea;
+    --main: #1a73e8; --main-ink: #fff; --ok: #188038; --ok-bg: #e6f4ea;
+    --warn: #b3261e; --warn-bg: #fce8e6; --pend: #9a6700; --pend-bg: #fff4d6;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 17px/1.6 -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+  button, input, textarea, select { font: inherit; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 0 14px calc(24px + env(safe-area-inset-bottom)); }
+
+  header.top { position: sticky; top: 0; z-index: 5; background: var(--main); color: var(--main-ink);
+    padding: calc(10px + env(safe-area-inset-top)) 16px 0; }
+  header.top .row { max-width: 640px; margin: 0 auto; display: flex; align-items: center; gap: 8px; }
+  header.top h1 { font-size: 18px; margin: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header.top .who { font-size: 14px; opacity: .9; }
+  .tabs { max-width: 640px; margin: 8px auto 0; display: flex; }
+  .tabs button { flex: 1; background: none; border: 0; color: rgba(255,255,255,.78); padding: 10px 4px 12px;
+    font-weight: 600; border-bottom: 3px solid transparent; position: relative; }
+  .tabs button.on { color: #fff; border-bottom-color: #fff; }
+  .badge { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 10px; background: #d93025;
+    color: #fff; font-size: 12px; line-height: 20px; text-align: center; margin-left: 4px; vertical-align: 1px; }
+
+  .card { background: var(--card); border-radius: var(--radius); padding: 16px; margin: 14px 0;
+    box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .card h2 { font-size: 18px; margin: 0 0 4px; }
+  .meta { color: var(--muted); font-size: 14px; }
+  .body { white-space: pre-wrap; word-break: break-word; margin: 10px 0 0; }
+  .chip { display: inline-block; font-size: 13px; padding: 2px 10px; border-radius: 99px; font-weight: 600; }
+  .chip.ok { background: var(--ok-bg); color: var(--ok); }
+  .chip.pend { background: var(--pend-bg); color: var(--pend); }
+  .chip.warn { background: var(--warn-bg); color: var(--warn); }
+  .rowflex { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .spacer { flex: 1; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px;
+    padding: 0 18px; border-radius: 12px; border: 0; background: var(--main); color: #fff; font-weight: 600; }
+  .btn.block { width: 100%; }
+  .btn.ghost { background: #e8f0fe; color: var(--main); }
+  .btn.plain { background: transparent; color: inherit; min-height: 40px; padding: 0 10px; }
+  .btn.danger { background: var(--warn-bg); color: var(--warn); }
+  .btn.small { min-height: 38px; padding: 0 12px; font-size: 15px; }
+  .btn:disabled { opacity: .5; }
+  header .btn.plain { color: #fff; font-size: 15px; }
+
+  label.f { display: block; font-weight: 600; margin: 12px 0 6px; }
+  input[type=text], input[type=password], input[type=date], textarea {
+    width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; font-size: 17px; }
+  textarea { min-height: 96px; resize: vertical; }
+  input:focus, textarea:focus { outline: 2px solid var(--main); border-color: transparent; }
+  .check { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-weight: 600; }
+  .check input { width: 22px; height: 22px; }
+  .hint { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+  .login { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 24px 18px; max-width: 420px; margin: 0 auto; }
+  .login .logo { font-size: 46px; text-align: center; }
+  .login h1 { text-align: center; font-size: 22px; margin: 4px 0 2px; }
+  .login p.sub { text-align: center; color: var(--muted); margin: 0 0 18px; }
+  #code { text-align: center; letter-spacing: 3px; font-size: 22px; text-transform: uppercase; }
+  .err { color: var(--warn); min-height: 1.6em; margin: 8px 0; text-align: center; }
+
+  .chat { display: flex; flex-direction: column; gap: 10px; padding: 10px 0 4px; }
+  .bubble { max-width: 82%; padding: 10px 14px; border-radius: 16px; white-space: pre-wrap; word-break: break-word; }
+  .bubble .t { display: block; font-size: 12px; opacity: .7; margin-top: 4px; }
+  .me { align-self: flex-end; background: var(--main); color: #fff; border-bottom-right-radius: 4px; }
+  .them { align-self: flex-start; background: #fff; border-bottom-left-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .composer { position: sticky; bottom: 0; background: var(--bg); padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); display: flex; gap: 8px; align-items: flex-end; }
+  .composer textarea { min-height: 48px; max-height: 160px; }
+  .composer .btn { flex: 0 0 auto; white-space: nowrap; }
+
+  .seats { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; margin-top: 10px; }
+  .seat { background: var(--warn-bg); color: var(--warn); border-radius: 10px; text-align: center; padding: 10px 0; font-weight: 700; }
+  .list .item { display: flex; align-items: center; gap: 10px; padding: 12px 4px; border-top: 1px solid var(--line); }
+  .list .item:first-child { border-top: 0; }
+  .list button.item { width: 100%; background: none; border-left: 0; border-right: 0; border-bottom: 0; text-align: left; color: inherit; }
+  .num { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%; background: #e8f0fe; color: var(--main);
+    display: flex; align-items: center; justify-content: center; font-weight: 700; }
+  .grow { flex: 1; min-width: 0; }
+  .ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .empty { text-align: center; color: var(--muted); padding: 36px 0; }
+
+  .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    background: #323232; color: #fff; padding: 10px 18px; border-radius: 10px; z-index: 50; max-width: 90vw; font-size: 15px; }
+  .loading { position: fixed; inset: 0; background: rgba(255,255,255,.55); display: flex; align-items: center; justify-content: center; z-index: 40; }
+  .spin { width: 38px; height: 38px; border-radius: 50%; border: 4px solid #c6dafc; border-top-color: var(--main); animation: r 0.8s linear infinite; }
+  @keyframes r { to { transform: rotate(360deg); } }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="loading" class="loading" hidden><div class="spin" aria-label="讀取中"></div></div>
+
+<script>
+/* ───────── 小工具 ───────── */
+const $app = document.getElementById('app');
+const TOKEN_KEY = 'pcn_token';
+const state = { token: null, role: null, tab: null, data: null, view: null };
+
+/** 建立元素；字串一律用 textContent，避免 XSS */
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'value') el.value = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat(Infinity)) {
+    if (kid == null || kid === false) continue;
+    el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  }
+  return el;
+}
+
+function toast(msg) {
+  const t = h('div', { class: 'toast', role: 'status' }, msg);
+  document.body.append(t);
+  setTimeout(() => t.remove(), 2600);
+}
+
+let busy = 0;
+function setBusy(d) { busy += d; document.getElementById('loading').hidden = busy <= 0; }
+
+function gs(fn, ...args) {
+  return new Promise((resolve, reject) => {
+    google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn](...args);
+  });
+}
+
+async function call(action, data, quiet) {
+  if (!quiet) setBusy(1);
+  try {
+    const res = await gs('api', { token: state.token, action, data });
+    if (!res.ok) {
+      if (res.auth) { logoutLocal(); showLogin(res.error); }
+      else toast(res.error);
+      return null;
+    }
+    return res.data;
+  } catch (e) {
+    toast('連線失敗，請檢查網路後再試一次。');
+    return null;
+  } finally { if (!quiet) setBusy(-1); }
+}
+
+function saveToken(t) { try { localStorage.setItem(TOKEN_KEY, t); } catch (e) {} }
+function loadToken() { try { return localStorage.getItem(TOKEN_KEY); } catch (e) { return null; } }
+function logoutLocal() {
+  state.token = null; state.role = null; state.data = null;
+  try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+}
+
+/* ───────── 登入 ───────── */
+let className = '';
+async function showLogin(msg) {
+  if (!className) {
+    try { className = (await gs('getPublicInfo')).className; } catch (e) { className = ''; }
+  }
+  document.title = (className || '') + ' 親師聯絡網';
+  const input = h('input', { id: 'code', type: 'text', autocomplete: 'off', autocapitalize: 'characters',
+    spellcheck: 'false', inputmode: 'text', placeholder: 'XXXX-XXXX', 'aria-label': '通行碼', maxlength: '40' });
+  const err = h('div', { class: 'err', 'aria-live': 'polite' }, msg || '');
+  const btn = h('button', { class: 'btn block', type: 'submit' }, '登入');
+  const form = h('form', { onsubmit: async (e) => {
+    e.preventDefault();
+    const code = input.value.trim();
+    if (!code) { err.textContent = '請輸入通行碼。'; return; }
+    btn.disabled = true; err.textContent = ''; setBusy(1);
+    try {
+      const r = await gs('login', code);
+      if (!r.ok) { err.textContent = r.error; return; }
+      state.token = r.token; state.role = r.role;
+      saveToken(r.token);
+      await enter();
+    } catch (e2) { err.textContent = '連線失敗，請稍後再試。'; }
+    finally { btn.disabled = false; setBusy(-1); }
+  } }, input, err, btn);
+
+  $app.replaceChildren(h('div', { class: 'login' },
+    h('div', { class: 'logo', 'aria-hidden': 'true' }, '🏫'),
+    h('h1', null, (className || '') + ' 親師聯絡網'),
+    h('p', { class: 'sub' }, '請輸入老師發給您的通行碼'),
+    form,
+    h('p', { class: 'hint', style: 'text-align:center;margin-top:18px' }, '通行碼不分大小寫。忘記或遺失請直接聯絡導師重新發放。')
+  ));
+  setTimeout(() => input.focus(), 50);
+}
+
+async function enter() {
+  state.tab = state.tab || 'ann';
+  state.view = null;
+  await refresh();
+}
+
+async function refresh(quiet) {
+  const data = await call('home', null, quiet);
+  if (!data) return;
+  state.data = data;
+  state.role = data.role;
+  render();
+}
+
+async function logout() {
+  if (!confirm('確定要登出嗎？')) return;
+  await call('logout');
+  logoutLocal();
+  state.tab = null;
+  showLogin();
+}
+
+/* ───────── 版面 ───────── */
+function shell(tabs, content) {
+  const d = state.data;
+  const who = state.role === 'teacher' ? '老師' : d.seat + ' 號家長';
+  return [
+    h('header', { class: 'top' },
+      h('div', { class: 'row' },
+        h('h1', null, d.className + ' 親師聯絡網'),
+        h('span', { class: 'who' }, who),
+        h('button', { class: 'btn plain', onclick: logout }, '登出')),
+      h('nav', { class: 'tabs', role: 'tablist' }, tabs.map(t =>
+        h('button', { class: state.tab === t.id ? 'on' : '', role: 'tab', 'aria-selected': String(state.tab === t.id),
+          onclick: () => { state.tab = t.id; state.view = null; render(); if (t.onopen) t.onopen(); } },
+          t.label, t.badge ? h('span', { class: 'badge' }, t.badge) : null)))),
+    h('main', { class: 'wrap' }, content),
+  ];
+}
+
+function render() {
+  window.scrollTo(0, 0);
+  if (state.role === 'teacher') renderTeacher(); else renderParent();
+}
+
+/* ───────── 家長 ───────── */
+function renderParent() {
+  const d = state.data;
+  const pending = d.announcements.filter(a => a.needReceipt && !a.signed).length;
+  const tabs = [
+    { id: 'ann', label: '公告', badge: pending ? pending + ' 待簽' : '' },
+    { id: 'msg', label: '和老師留言', badge: d.unread || '' },
+  ];
+  let content;
+  if (state.tab === 'msg') {
+    content = state.view && state.view.thread ? chatView(state.view.thread, '家長', sendParent) : h('div', { class: 'empty' }, '讀取中…');
+  } else {
+    content = d.announcements.length
+      ? d.announcements.map(parentAnnCard)
+      : h('div', { class: 'empty' }, '目前沒有公告');
+  }
+  $app.replaceChildren(...shell(tabs, content));
+  if (state.tab === 'msg' && !(state.view && state.view.thread)) openParentThread();
+}
+
+function parentAnnCard(a) {
+  const kids = [
+    h('div', { class: 'rowflex' },
+      h('h2', { class: 'grow' }, a.title),
+      a.needReceipt ? (a.signed ? h('span', { class: 'chip ok' }, '已簽回條') : h('span', { class: 'chip pend' }, '待簽回條')) : null),
+    h('div', { class: 'meta' }, a.time + (a.needReceipt && a.deadline ? '・回條截止 ' + a.deadline : '')),
+    h('div', { class: 'body' }, a.content),
+  ];
+  if (a.needReceipt) {
+    if (a.signed) {
+      kids.push(h('div', { class: 'meta', style: 'margin-top:12px' }, '✅ 已於 ' + a.signedAt + ' 簽名' + (a.note ? '・備註：' + a.note : '')));
+    } else {
+      const note = h('textarea', { placeholder: '想對老師說的話（選填，200 字內）', maxlength: '200', style: 'min-height:64px' });
+      const btn = h('button', { class: 'btn block', onclick: async () => {
+        if (!confirm('確認已閱讀「' + a.title + '」並簽回條？\n簽名後無法取消。')) return;
+        btn.disabled = true;
+        const r = await call('sign', { id: a.id, note: note.value });
+        btn.disabled = false;
+        if (r) { toast('已完成簽名，謝謝！'); refresh(true); }
+      } }, '✍️ 我已閱讀，簽回條');
+      kids.push(h('label', { class: 'f' }, '回條備註'), note, h('div', { style: 'height:10px' }), btn);
+    }
+  }
+  return h('article', { class: 'card' }, kids);
+}
+
+async function openParentThread() {
+  const t = await call('thread', null, true);
+  if (!t || state.tab !== 'msg') return;
+  state.view = { thread: t };
+  state.data.unread = 0;
+  render();
+  scrollBottom();
+}
+
+async function sendParent(text) {
+  const m = await call('send', { text });
+  if (m) { state.view.thread.messages.push(m); render(); scrollBottom(); toast('已送出，老師會收到通知。'); }
+  return !!m;
+}
+
+/* ───────── 共用：對話 ───────── */
+function chatView(thread, me, onSend, header) {
+  const list = thread.messages.length
+    ? thread.messages.map(m => h('div', { class: 'bubble ' + (m.from === me ? 'me' : 'them') },
+        m.text, h('span', { class: 't' }, (m.from === me ? '' : m.from + '・') + m.time)))
+    : [h('div', { class: 'empty' }, me === '家長' ? '還沒有留言。有事想跟老師說，可以在下面輸入。' : '還沒有對話紀錄。')];
+  const ta = h('textarea', { placeholder: '輸入訊息…', maxlength: '1000', 'aria-label': '訊息' });
+  const btn = h('button', { class: 'btn', onclick: async () => {
+    const text = ta.value.trim();
+    if (!text) return;
+    btn.disabled = true;
+    const ok = await onSend(text);
+    btn.disabled = false;
+    if (!ok) ta.value = text;
+  } }, '送出');
+  return [
+    header || null,
+    h('div', { class: 'rowflex', style: 'margin-top:10px' },
+      h('span', { class: 'meta' }, me === '家長' ? '留言只有您和老師看得到' : ''),
+      h('span', { class: 'spacer' }),
+      h('button', { class: 'btn plain small', onclick: () => (me === '家長' ? openParentThread() : openTeacherThread(thread.seat)) }, '↻ 重新整理')),
+    h('div', { class: 'chat' }, list),
+    h('div', { class: 'composer' }, ta, btn),
+  ];
+}
+
+function scrollBottom() { setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 30); }
+
+/* ───────── 老師 ───────── */
+function renderTeacher() {
+  const d = state.data;
+  const unread = d.threads.reduce((s, t) => s + t.unread, 0);
+  const tabs = [
+    { id: 'ann', label: '公告／回條' },
+    { id: 'new', label: '發布公告' },
+    { id: 'msg', label: '家長留言', badge: unread || '' },
+  ];
+  let content;
+  if (state.tab === 'new') content = newAnnForm();
+  else if (state.tab === 'msg') content = state.view && state.view.thread ? teacherThreadView() : threadList();
+  else content = state.view && state.view.receipts ? receiptView() : teacherAnnList();
+  $app.replaceChildren(...shell(tabs, content));
+}
+
+function teacherAnnList() {
+  const d = state.data;
+  if (!d.announcements.length) return h('div', { class: 'empty' }, '還沒有公告，到「發布公告」新增第一則吧。');
+  return [
+    h('div', { class: 'rowflex', style: 'margin-top:10px' }, h('span', { class: 'meta' }, '啟用座號 ' + d.seats.length + ' 個'),
+      h('span', { class: 'spacer' }), h('button', { class: 'btn plain small', onclick: () => refresh() }, '↻ 重新整理')),
+    d.announcements.map(a => h('article', { class: 'card' },
+      h('h2', null, a.title),
+      h('div', { class: 'meta' }, a.time + (a.deadline ? '・回條截止 ' + a.deadline : '')),
+      h('div', { class: 'body' }, a.content),
+      h('div', { class: 'rowflex', style: 'margin-top:12px' },
+        a.needReceipt
+          ? h('button', { class: 'btn ghost small', onclick: () => openReceipts(a.id) },
+              '回條 ' + a.signedCount + ' / ' + a.total + (a.total - a.signedCount > 0 ? '・未簽 ' + (a.total - a.signedCount) : '・全數簽回'))
+          : h('span', { class: 'meta' }, '不需回條'),
+        h('span', { class: 'spacer' }),
+        h('button', { class: 'btn danger small', onclick: async () => {
+          if (!confirm('確定刪除「' + a.title + '」？家長將看不到這則公告。')) return;
+          if (await call('deleteAnn', { id: a.id })) { toast('已刪除'); refresh(); }
+        } }, '刪除')))),
+  ];
+}
+
+async function openReceipts(id) {
+  const r = await call('receipts', { id });
+  if (!r) return;
+  state.view = { receipts: r };
+  render();
+}
+
+function receiptView() {
+  const r = state.view.receipts;
+  const copyText = r.ann.title + ' 未簽回條：' + (r.unsigned.length ? r.unsigned.join('、') + ' 號' : '無');
+  return [
+    h('div', { class: 'rowflex', style: 'margin-top:10px' },
+      h('button', { class: 'btn plain small', onclick: () => { state.view = null; render(); } }, '← 返回'),
+      h('span', { class: 'spacer' }),
+      h('button', { class: 'btn plain small', onclick: () => openReceipts(r.ann.id) }, '↻ 重新整理')),
+    h('section', { class: 'card' },
+      h('h2', null, r.ann.title),
+      h('div', { class: 'meta' }, '已簽 ' + r.signed.length + ' / ' + r.total + (r.ann.deadline ? '・截止 ' + r.ann.deadline : ''))),
+    h('section', { class: 'card' },
+      h('div', { class: 'rowflex' },
+        h('h2', { class: 'grow' }, '未簽名單（' + r.unsigned.length + '）'),
+        r.unsigned.length ? h('button', { class: 'btn ghost small', onclick: () => copy(copyText) }, '複製名單') : null),
+      r.unsigned.length
+        ? h('div', { class: 'seats' }, r.unsigned.map(s => h('div', { class: 'seat' }, s + ' 號')))
+        : h('div', { class: 'meta', style: 'margin-top:8px' }, '🎉 全部都簽回了')),
+    h('section', { class: 'card' },
+      h('h2', null, '已簽（' + r.signed.length + '）'),
+      r.signed.length
+        ? h('div', { class: 'list' }, r.signed.map(s => h('div', { class: 'item' },
+            h('div', { class: 'num' }, s.seat),
+            h('div', { class: 'grow' },
+              h('div', { class: 'rowflex' }, h('span', { class: 'meta' }, s.time), s.late ? h('span', { class: 'chip warn' }, '逾期') : null),
+              s.note ? h('div', { class: 'body', style: 'margin:2px 0 0' }, s.note) : null))))
+        : h('div', { class: 'meta' }, '尚無人簽名')),
+  ];
+}
+
+function copy(text) {
+  const done = () => toast('已複製：' + text);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done, () => prompt('請手動複製：', text));
+  } else prompt('請手動複製：', text);
+}
+
+function newAnnForm() {
+  const title = h('input', { type: 'text', maxlength: '60', placeholder: '例如：12/20 校外教學通知' });
+  const content = h('textarea', { maxlength: '3000', placeholder: '公告內容', style: 'min-height:180px' });
+  const need = h('input', { type: 'checkbox', id: 'need' });
+  const deadline = h('input', { type: 'date' });
+  const dlWrap = h('div', { hidden: true }, h('label', { class: 'f' }, '回條截止日（選填）'), deadline);
+  need.addEventListener('change', () => { dlWrap.hidden = !need.checked; });
+  const btn = h('button', { class: 'btn block', onclick: async () => {
+    if (!title.value.trim() || !content.value.trim()) { toast('請填寫標題與內容'); return; }
+    if (!confirm('確定發布？全班家長都會看到。')) return;
+    btn.disabled = true;
+    const r = await call('createAnn', { title: title.value, content: content.value, needReceipt: need.checked, deadline: need.checked ? deadline.value : '' });
+    btn.disabled = false;
+    if (r) { toast('已發布'); state.tab = 'ann'; refresh(); }
+  } }, '發布公告');
+  return h('section', { class: 'card' },
+    h('label', { class: 'f' }, '標題'), title,
+    h('label', { class: 'f' }, '內容'), content,
+    h('div', { class: 'hint' }, '提醒：請勿寫入學生全名或其他個資。'),
+    h('label', { class: 'check' }, need, '需要家長簽回條'),
+    dlWrap,
+    h('div', { style: 'height:16px' }), btn);
+}
+
+function threadList() {
+  const d = state.data;
+  if (!d.threads.length) return h('div', { class: 'empty' }, '尚未產生家長通行碼。');
+  return [
+    h('div', { class: 'rowflex', style: 'margin-top:10px' }, h('span', { class: 'meta' }, '有未讀的排在最前面'),
+      h('span', { class: 'spacer' }), h('button', { class: 'btn plain small', onclick: () => refresh() }, '↻ 重新整理')),
+    h('section', { class: 'card list', style: 'padding:6px 14px' }, d.threads.map(t =>
+      h('button', { class: 'item', onclick: () => openTeacherThread(t.seat) },
+        h('div', { class: 'num' }, t.seat),
+        h('div', { class: 'grow' },
+          h('div', { class: 'rowflex' }, h('b', null, t.seat + ' 號家長'), h('span', { class: 'spacer' }), h('span', { class: 'meta' }, t.lastTime)),
+          h('div', { class: 'meta ellipsis' }, t.lastText ? (t.lastFrom === '老師' ? '我：' : '') + t.lastText : '（尚無留言）')),
+        t.unread ? h('span', { class: 'badge' }, t.unread) : null))),
+  ];
+}
+
+async function openTeacherThread(seat) {
+  const t = await call('thread', { seat });
+  if (!t) return;
+  const e = state.data.threads.find(x => x.seat === seat);
+  if (e) e.unread = 0;
+  state.view = { thread: t };
+  render();
+  scrollBottom();
+}
+
+function teacherThreadView() {
+  const t = state.view.thread;
+  const head = h('div', { class: 'rowflex', style: 'margin-top:10px' },
+    h('button', { class: 'btn plain small', onclick: () => { state.view = null; refresh(); } }, '← 全部留言'),
+    h('b', null, t.seat + ' 號家長'));
+  return chatView(t, '老師', async (text) => {
+    const m = await call('reply', { seat: t.seat, text });
+    if (m) { t.messages.push(m); render(); scrollBottom(); toast('已回覆'); }
+    return !!m;
+  }, head);
+}
+
+/* ───────── 啟動 ───────── */
+(async function start() {
+  const t = loadToken();
+  if (t) {
+    state.token = t;
+    await enter();
+    if (state.data || !state.token) return; // 成功，或已因逾時回到登入頁
+  }
+  showLogin();
+})();
+</script>
+</body>
+</html>
