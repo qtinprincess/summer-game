@@ -231,3 +231,33 @@ test('登出後 token 失效', () => {
   ok(api(p, 'logout'));
   assert.equal(api(p, 'home').auth, true);
 });
+
+test('一鍵設定：依序完成班級名稱、老師通行碼、家長通行碼', () => {
+  const env = createGas();
+  env.answer('三年二班', 'short', 'MY-TEACHER-CODE-1', '4');
+  env.g['一鍵設定']();
+  const plain = (x) => JSON.parse(JSON.stringify(x));
+  assert.equal(env.g.getPublicInfo().className, '三年二班');
+  assert.ok(env.alerts.some((a) => a.includes('太短')));
+  assert.equal(plain(env.g.login('my teacher code 1')).role, 'teacher');
+  const codes = env.rows('通行碼發放（發完請刪除）').slice(1);
+  assert.equal(codes.length, 4);
+  assert.equal(plain(env.g.login(codes[0][1])).role, 'parent');
+  assert.match(env.alerts.at(-1), /新增部署作業/);
+
+  // 再執行一次：不換老師碼、座號增加只補新的
+  env.answer('三年二班', 'NO', '5');
+  env.g['一鍵設定']();
+  assert.equal(plain(env.g.login('my teacher code 1')).role, 'teacher');
+  assert.equal(env.rows('通行碼發放（發完請刪除）').length - 1, 1);
+});
+
+test('單檔版：合併後可直接執行，網頁內嵌 HTML', () => {
+  const { build } = require('../tools/build-single');
+  const env = createGas({ source: build() });
+  const { codes } = env.setupClass(2);
+  const out = env.g.doGet();
+  assert.match(out.html, /<!DOCTYPE html>/);
+  assert.ok(out.html.includes('google.script.run'));
+  assert.equal(JSON.parse(JSON.stringify(env.g.login(codes[1]))).role, 'parent');
+});

@@ -61,13 +61,17 @@ function createGas(opts = {}) {
   };
 
   const ui = {
-    Button: { OK: 'OK', CANCEL: 'CANCEL' },
-    ButtonSet: { OK: 'OK', OK_CANCEL: 'OK_CANCEL' },
+    Button: { OK: 'OK', CANCEL: 'CANCEL', YES: 'YES', NO: 'NO' },
+    ButtonSet: { OK: 'OK', OK_CANCEL: 'OK_CANCEL', YES_NO: 'YES_NO' },
     prompt() {
       const text = promptQueue.shift();
       return { getSelectedButton: () => (text == null ? 'CANCEL' : 'OK'), getResponseText: () => String(text) };
     },
-    alert(...a) { alerts.push(a.join(' | ')); },
+    alert(...a) {
+      alerts.push(a.join(' | '));
+      if (a[a.length - 1] === 'YES_NO') return promptQueue.shift() === 'YES' ? 'YES' : 'NO';
+      return 'OK';
+    },
     createMenu() { const m = { addItem: () => m, addSeparator: () => m, addToUi: () => m }; return m; },
   };
 
@@ -112,11 +116,14 @@ function createGas(opts = {}) {
     Session: { getScriptTimeZone: () => 'Asia/Taipei', getEffectiveUser: () => ({ getEmail: () => 'owner@example.com' }) },
     MailApp: { sendEmail: (m) => mails.push(m), getRemainingDailyQuota: () => 100 },
     ScriptApp: { getService: () => ({ getUrl: () => 'https://script.google.com/macros/s/TEST/exec' }) },
-    HtmlService: { createHtmlOutputFromFile: () => { const o = { setTitle: () => o, addMetaTag: () => o }; return o; } },
+    HtmlService: {
+      createHtmlOutputFromFile: (f) => { const o = { file: f, setTitle: (t) => { o.title = t; return o; }, addMetaTag: () => o }; return o; },
+      createHtmlOutput: (html) => { const o = { html, setTitle: (t) => { o.title = t; return o; }, addMetaTag: () => o }; return o; },
+    },
   };
   vm.createContext(ctx);
   const dir = path.join(__dirname, '..');
-  const src = ['Code.gs', 'Setup.gs'].map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n;\n');
+  const src = opts.source || ['Code.gs', 'Setup.gs'].map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n;\n');
   vm.runInContext(src, ctx, { filename: 'gas-bundle.js' });
 
   return {

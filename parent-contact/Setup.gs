@@ -8,6 +8,8 @@ const CODE_LEN = 8;
 
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('親師聯絡網')
+    .addItem('★ 一鍵設定（第一次使用）', '一鍵設定')
+    .addSeparator()
     .addItem('① 初始化工作表', '初始化工作表')
     .addItem('② 設定老師通行碼', '設定老師通行碼')
     .addItem('③ 產生全班家長通行碼', '產生全班家長通行碼')
@@ -21,6 +23,50 @@ function onOpen() {
 }
 
 function 初始化工作表() {
+  initSheets_();
+  SpreadsheetApp.getUi().alert('初始化完成。\n\n請先到「設定」工作表填好班級名稱，再設定老師通行碼。');
+}
+
+/** 第一次使用：依序完成初始化、班級名稱、老師通行碼、家長通行碼 */
+function 一鍵設定() {
+  const ui = SpreadsheetApp.getUi();
+  initSheets_();
+
+  const name = ui.prompt('一鍵設定 1/3：班級名稱', '例如：三年二班（會顯示在網頁標題）', ui.ButtonSet.OK_CANCEL);
+  if (name.getSelectedButton() !== ui.Button.OK) return;
+  if (name.getResponseText().trim()) setSetting_('班級名稱', name.getResponseText().trim().slice(0, 30));
+
+  if (!PropertiesService.getScriptProperties().getProperty('TEACHER_HASH') || ui.alert('一鍵設定 2/3', '已經設定過老師通行碼，要更換嗎？', ui.ButtonSet.YES_NO) === ui.Button.YES) {
+    if (!promptTeacherCode_('一鍵設定 2/3：老師通行碼')) return;
+  }
+
+  const r = ui.prompt('一鍵設定 3/3：全班座號數', '全班共有幾個座號？（例如 28）\n已有通行碼的座號會略過。', ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return;
+  const n = Number(r.getResponseText().trim());
+  if (!Number.isInteger(n) || n < 1 || n > 99) { ui.alert('請輸入 1～99 的整數，再執行一次「一鍵設定」。'); return; }
+  const issued = issueCodes_(n);
+  if (issued.length) writeCodeSheet_(issued);
+
+  ui.alert('設定完成 🎉',
+    '最後一步：部署成網頁\n\n'
+    + '1. 回到 Apps Script 編輯器，右上角「部署」→「新增部署作業」\n'
+    + '2. 齒輪選「網頁應用程式」\n'
+    + '3. 執行身分：我；誰可以存取：所有人 →「部署」\n'
+    + '4. 複製結尾是 /exec 的網址，就是聯絡網網址\n\n'
+    + (issued.length ? '家長通行碼在「' + CODE_SHEET + '」工作表，發完請用選單刪除。' : ''),
+    ui.ButtonSet.OK);
+}
+
+function setSetting_(key, value) {
+  const sh = sheet_(SH.SETTINGS);
+  const rows = sh.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]).trim() === key) { sh.getRange(i + 1, 2).setValue("'" + value); return; }
+  }
+  sh.appendRow([key, "'" + value, '']);
+}
+
+function initSheets_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const props = PropertiesService.getScriptProperties();
   if (!props.getProperty('SALT')) {
@@ -53,20 +99,25 @@ function 初始化工作表() {
 
   const def = ss.getSheetByName('工作表1') || ss.getSheetByName('Sheet1');
   if (def && def.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(def);
-
-  SpreadsheetApp.getUi().alert('初始化完成。\n\n請先到「設定」工作表填好班級名稱，再設定老師通行碼。');
 }
 
 function 設定老師通行碼() {
+  promptTeacherCode_('設定老師通行碼');
+}
+
+function promptTeacherCode_(title) {
   const ui = SpreadsheetApp.getUi();
-  const r = ui.prompt('設定老師通行碼', '請輸入至少 10 個字元（英數字；不分大小寫，空白與 - 會被忽略）。\n設定後舊的老師登入會全部失效。', ui.ButtonSet.OK_CANCEL);
-  if (r.getSelectedButton() !== ui.Button.OK) return;
-  const norm = normalizeCode_(r.getResponseText());
-  if (norm.length < 10) { ui.alert('太短了，至少需要 10 個字元。'); return; }
-  const h = hash_(norm);
-  if (readTable_(SH.PARENTS).some(p => p['通行碼雜湊'] === h)) { ui.alert('這組通行碼和家長的重複了，請換一組。'); return; }
-  PropertiesService.getScriptProperties().setProperty('TEACHER_HASH', h);
-  ui.alert('老師通行碼已設定。請自己記好，系統只存雜湊，無法查回明碼。');
+  for (;;) {
+    const r = ui.prompt(title, '請輸入至少 10 個字元（英數字；不分大小寫，空白與 - 會被忽略）。\n請自己記好，系統只存雜湊，查不回明碼。', ui.ButtonSet.OK_CANCEL);
+    if (r.getSelectedButton() !== ui.Button.OK) return false;
+    const norm = normalizeCode_(r.getResponseText());
+    if (norm.length < 10) { ui.alert('太短了，至少需要 10 個字元，請重新輸入。'); continue; }
+    const h = hash_(norm);
+    if (readTable_(SH.PARENTS).some(p => p['通行碼雜湊'] === h)) { ui.alert('這組和家長的通行碼重複了，請換一組。'); continue; }
+    PropertiesService.getScriptProperties().setProperty('TEACHER_HASH', h);
+    ui.alert('老師通行碼已設定。舊的老師登入已全部失效。');
+    return true;
+  }
 }
 
 function 產生全班家長通行碼() {
@@ -76,25 +127,7 @@ function 產生全班家長通行碼() {
   const n = Number(r.getResponseText().trim());
   if (!Number.isInteger(n) || n < 1 || n > 99) { ui.alert('請輸入 1～99 的整數。'); return; }
 
-  const issued = withLock_(() => {
-    const sh = sheet_(SH.PARENTS);
-    const rows = readTable_(SH.PARENTS);
-    const hashes = {};
-    rows.forEach(p => { if (p['通行碼雜湊']) hashes[p['通行碼雜湊']] = 1; });
-    const out = [];
-    for (let seat = 1; seat <= n; seat++) {
-      const existing = rows.find(p => toSeat_(p['座號']) === seat);
-      if (existing && existing['通行碼雜湊']) continue;
-      const { code, h } = uniqueCode_(hashes);
-      if (existing) {
-        sh.getRange(existing._row, 1, 1, 3).setValues([[seat, h, true]]);
-      } else {
-        appendRow_(SH.PARENTS, { '座號': seat, '通行碼雜湊': h, '啟用': true, '最後登入': '' });
-      }
-      out.push([seat, prettyCode_(code)]);
-    }
-    return out;
-  });
+  const issued = issueCodes_(n);
 
   if (!issued.length) { ui.alert('所有座號都已經有通行碼了。要換碼請用「重設單一座號通行碼」。'); return; }
   writeCodeSheet_(issued);
@@ -161,6 +194,29 @@ function 檢查設定() {
 }
 
 /* ───────── 內部工具 ───────── */
+
+function issueCodes_(n) {
+  return withLock_(() => {
+    const sh = sheet_(SH.PARENTS);
+    const rows = readTable_(SH.PARENTS);
+    const hashes = {};
+    rows.forEach(p => { if (p['通行碼雜湊']) hashes[p['通行碼雜湊']] = 1; });
+    const out = [];
+    for (let seat = 1; seat <= n; seat++) {
+      const existing = rows.find(p => toSeat_(p['座號']) === seat);
+      if (existing && existing['通行碼雜湊']) continue;
+      const { code, h } = uniqueCode_(hashes);
+      if (existing) {
+        sh.getRange(existing._row, 1, 1, 3).setValues([[seat, h, true]]);
+      } else {
+        appendRow_(SH.PARENTS, { '座號': seat, '通行碼雜湊': h, '啟用': true, '最後登入': '' });
+      }
+      out.push([seat, prettyCode_(code)]);
+    }
+    return out;
+  });
+}
+
 
 function randomCode_() {
   // UUID v4 由安全亂數產生；256 可被 32 整除，取餘數不會偏差
